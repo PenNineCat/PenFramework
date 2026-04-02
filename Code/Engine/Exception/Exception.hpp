@@ -11,6 +11,7 @@
 #pragma once
 #include <exception>
 #include <stacktrace>
+#include <typeinfo>	
 
 namespace PenFramework::PenEngine
 {
@@ -19,19 +20,21 @@ namespace PenFramework::PenEngine
 	{
 	public:
 		Exception() noexcept = default;
-		Exception(std::string_view exceptionType,std::string_view source, std::string_view operation, std::string_view detail) :m_type(exceptionType), m_source(source), m_operation(operation), m_detail(detail) {}
+		Exception(std::string_view exceptionType,std::string_view source, std::string_view operation, std::string_view detail) :m_exceptionType(exceptionType), m_source(source), m_operation(operation), m_detail(detail) {}
+		Exception(std::exception& e) : m_exceptionType(typeid(e).name()),m_detail(e.what()){}
 
 		virtual ~Exception() noexcept override = default;
 
 		virtual const char* what() const noexcept override { return m_detail.data(); }
 
+		std::string_view ExceptionType() const noexcept {return m_exceptionType;}
 		std::string_view Source() const noexcept { return m_source; }
 		std::string_view Operation() const noexcept { return m_operation; }
 		std::string_view Detail() const noexcept { return m_detail; }
 		const std::stacktrace& Stacktrace() const noexcept { return m_stacktrace; }
 	private:
 
-		std::string m_type;
+		std::string m_exceptionType;
 		std::string m_source;
 		std::string m_operation;
 		std::string m_detail;

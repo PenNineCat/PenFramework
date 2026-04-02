@@ -82,13 +82,16 @@ namespace PenFramework::UnitTest
 				UNIT_TEST_CONDITION("带空格路径 Parent 正确", spacePath.ParentPath().ToView() == "D:/My Games/Game Name")
 		}
 
-		// --- 清理宏定义 ---
-		#ifdef __MANUAL_WIN32_DEF__
-		#undef _WIN32
-		#undef __MANUAL_WIN32_DEF__
-		#endif
+		UNIT_TEST_CHECKPOINT("测试对wstring的转换")
+		{
+			Path winPath("C:/Windows/System32/drivers/etc/hosts");
+
+			UNIT_TEST_CONDITION("路径可以正常解析为Framework WString", winPath.ToString<Wch>() == L"C:/Windows/System32/drivers/etc/hosts")
+				UNIT_TEST_CONDITION("路径可以正常解析为std::wstring", winPath.ToStdString<Wch>() == L"C:/Windows/System32/drivers/etc/hosts")
+		}
 
 		UNIT_TEST_MESSAGE("Windows 路径测试单元完成")
+
 	}
 	UNIT_TEST_AREA_END(TestWindowsPath)
 }

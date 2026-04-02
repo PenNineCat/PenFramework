@@ -9,9 +9,12 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #pragma once
 
+#include <utility>
+#include <crtdbg.h>
+
 #ifdef _DEBUG
 #ifndef _MSC_VER
-#warning "PenFramework Container Internal Checker need MSVC Environment in current SDK Version, and now it uses assert."
+#warning "PenFramework Internal Checker need MSVC Environment in current SDK Version, and now it uses assert."
 #define DEBUG_VERIFY_REPORT(cond,message) \
 	if(!(cond)) \
 		assert(message)

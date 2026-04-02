@@ -14,10 +14,15 @@
 
 namespace PenFramework::PenEngine
 {
+	struct BufferStruct
+	{
+		const U8* Buffer;
+		Usize Length;
+	};
 	class IOutputStream
 	{
 	public:
 		virtual ~IOutputStream() noexcept = default;
-		virtual std::pair<B8*, Usize> ReadBuffer() = 0;
+		virtual BufferStruct ReadBuffer() const = 0;
 	};
 }

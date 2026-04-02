@@ -52,11 +52,11 @@
     <Filter Include="Code\Engine\Coroutine">
       <UniqueIdentifier>{8bc71757-636c-4218-8f29-2f7192e22bdf}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Code\Engine\IO\Hardware">
-      <UniqueIdentifier>{6f942459-27c9-4ff3-881e-4ff85e7f0396}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Code\Engine\IO\Internal">
       <UniqueIdentifier>{24695ee7-9c07-47fe-a6f1-aee5b47abd4e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Code\Engine\Platform">
+      <UniqueIdentifier>{f33bbc53-a312-44e7-883d-d7f618daefea}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -78,9 +78,6 @@
     <ClCompile Include="Code\Engine\CoreApplication\CoreApplication.cpp">
       <Filter>Code\Engine\CoreApplication</Filter>
     </ClCompile>
-    <ClCompile Include="Code\Engine\IO\Hardware\FileDevice.cpp">
-      <Filter>Code\Engine\IO\Hardware</Filter>
-    </ClCompile>
     <ClCompile Include="Code\Engine\IO\URI.cpp">
       <Filter>Code\Engine\IO</Filter>
     </ClCompile>
@@ -95,6 +92,15 @@
     </ClCompile>
     <ClCompile Include="Code\Engine\IO\Internal\PathNormalizer.cpp">
       <Filter>Code\Engine\IO\Internal</Filter>
+    </ClCompile>
+    <ClCompile Include="Code\Engine\IO\Internal\UnixLikeFilDevicePlatform.cpp">
+      <Filter>Code\Engine\IO\Internal</Filter>
+    </ClCompile>
+    <ClCompile Include="Code\Engine\IO\Internal\WindowsFileDevice.cpp">
+      <Filter>Code\Engine\IO\Internal</Filter>
+    </ClCompile>
+    <ClCompile Include="Code\Engine\IO\FileDevice.cpp">
+      <Filter>Code\Engine\IO</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -212,26 +218,14 @@
     <ClInclude Include="Code\Engine\Environment\DXEnvironment.h">
       <Filter>Code\Engine\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Code\Engine\Environment\Win32Environment.h">
-      <Filter>Code\Engine\Environment</Filter>
-    </ClInclude>
-    <ClInclude Include="Code\Engine\IO\IAsyncIODevice.h">
-      <Filter>Code\Engine\IO</Filter>
-    </ClInclude>
     <ClInclude Include="Code\Engine\IO\IInputStream.h">
       <Filter>Code\Engine\IO</Filter>
     </ClInclude>
     <ClInclude Include="Code\Engine\IO\IOutputStream.h">
       <Filter>Code\Engine\IO</Filter>
     </ClInclude>
-    <ClInclude Include="Code\Engine\IO\IIODevice.h">
-      <Filter>Code\Engine\IO</Filter>
-    </ClInclude>
-    <ClInclude Include="Code\Engine\Coroutine\AsyncTask.hpp">
+    <ClInclude Include="Code\Engine\Coroutine\CoroutineTask.hpp">
       <Filter>Code\Engine\Coroutine</Filter>
-    </ClInclude>
-    <ClInclude Include="Code\Engine\IO\Hardware\FileDevice.h">
-      <Filter>Code\Engine\IO\Hardware</Filter>
     </ClInclude>
     <ClInclude Include="Code\Engine\IO\URI.h">
       <Filter>Code\Engine\IO</Filter>
@@ -251,14 +245,38 @@
     <ClInclude Include="Code\Engine\IO\Internal\PathNormalizer.h">
       <Filter>Code\Engine\IO\Internal</Filter>
     </ClInclude>
-    <ClInclude Include="Code\Engine\Coroutine\Awaiter.hpp">
-      <Filter>Code\Engine\Coroutine</Filter>
-    </ClInclude>
     <ClInclude Include="Code\UnitTest\Tests\Test_WindowsPath.hpp">
       <Filter>Code\UnitTest\Tests</Filter>
     </ClInclude>
     <ClInclude Include="Code\UnitTest\Tests\Test_UnixLikePath.hpp">
       <Filter>Code\UnitTest\Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\Coroutine\YieldInstruction.hpp">
+      <Filter>Code\Engine\Coroutine</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\UnitTest\Tests\Test_FileDevice.hpp">
+      <Filter>Code\UnitTest\Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\IO\Internal\UnixLikeFileDevicePlatform.h">
+      <Filter>Code\Engine\IO\Internal</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\IO\Internal\WindowsFileDevice.h">
+      <Filter>Code\Engine\IO\Internal</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\IO\FileDevice.h">
+      <Filter>Code\Engine\IO</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\Utils\ResourceScopeGuard.hpp">
+      <Filter>Code\Engine\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\Platfrom\ComInitalizer.hpp">
+      <Filter>Code\Engine\Platform</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\Platfrom\MinDefinedMacro.hpp">
+      <Filter>Code\Engine\Platform</Filter>
+    </ClInclude>
+    <ClInclude Include="Code\Engine\Platfrom\Windows.h">
+      <Filter>Code\Engine\Platform</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

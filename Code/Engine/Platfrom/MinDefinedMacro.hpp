@@ -1,4 +1,4 @@
-// File /Engine/Environment/Win32Environment.h
+// File /Engine/Environment/MinDefinedMarco.h
 // This file is a part of PenFramework Project
 // https://github.com/PenNineCat/PenFramework
 // 
@@ -20,7 +20,6 @@
 #define NOATOM
 #define NOCLIPBOARD
 #define NOCOLOR
-#define NOCTLMGR
 #define NODRAWTEXT
 #define NOKERNEL
 //#define NONLS
@@ -43,13 +42,3 @@
 #define NOIMAGE
 #define NOTAPE
 #define NOMINMAX
-
-#include <Windows.h> // 基本Windows API
-#include <windowsx.h> // 扩展Windows API
-#include <wrl/client.h> // ComPtr
-
-namespace PenFramework::PenEngine
-{
-	template <typename T>
-	using ComPtr = Microsoft::WRL::ComPtr<T>;
-}

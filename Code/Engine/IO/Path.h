@@ -10,7 +10,11 @@
 
 #pragma once
 #include "../String/String.hpp"
-#include <filesystem>
+
+namespace std::filesystem
+{
+	class path;
+}
 
 namespace PenFramework::PenEngine
 {
@@ -43,15 +47,15 @@ namespace PenFramework::PenEngine
 
 		Path() noexcept = default;
 
-		Path(const Path&) =default;
+		Path(const Path&) = default;
 		Path(Path&&) noexcept = default;
 		Path& operator=(const Path& path);
 		Path& operator=(Path&& path) noexcept;
 
-		explicit Path(const String& path);
-		explicit Path(StringView path);
-		explicit Path(const Ch* path);
-		explicit Path(const std::filesystem::path& path);
+		/* implicit */ Path(const String& path);
+		/* implicit */ Path(StringView path);
+		/* implicit */ Path(const Ch* path);
+		/* implicit */ Path(const std::filesystem::path& path);
 
 		Path& operator=(const String& path);
 		Path& operator=(StringView path);
@@ -61,6 +65,24 @@ namespace PenFramework::PenEngine
 
 		template <typename... T>
 		static Path BuildRawPath(T... view);
+
+		template <typename SourceCharType>
+		void ConvertAndNormalize(const BasicString<SourceCharType>& path);
+		template <typename SourceCharType>
+		void ConvertAndNormalize(BasicStringView<SourceCharType> path);
+		template <typename SourceCharType>
+		void ConvertAndNormalize(const SourceCharType* path);
+		template <typename SourceCharType>
+		void ConvertAndNormalize(const SourceCharType* path, Usize len);
+
+		template <typename SourceCharType>
+		void ConvertDirect(const BasicString<SourceCharType>& path);
+		template <typename SourceCharType>
+		void ConvertDirect(BasicStringView<SourceCharType> path);
+		template <typename SourceCharType>
+		void ConvertDirect(const SourceCharType* path);
+		template <typename SourceCharType>
+		void ConvertDirect(const SourceCharType* path, Usize len);
 
 		Path operator/(const Path& path) const;
 		Path operator/(const String& path) const;
@@ -90,10 +112,16 @@ namespace PenFramework::PenEngine
 		Path ParentPath() const;
 		Path RelativePath() const;
 
+		Path& ReplaceFilename(const Path& filename);
+		Path& ReplaceExtension(const Path& extension);
+		Path& RemoveFilename();
+
 		template <typename CharType>
 		BasicString<CharType> ToString() const;
 		template <typename CharType>
 		std::basic_string<CharType> ToStdString() const;
+
+		Usize Size() const noexcept;
 		const Ch* Data() const noexcept;
 
 		StringView ToView() const;
@@ -110,10 +138,13 @@ namespace PenFramework::PenEngine
 		StringView InternalGetRootName() const noexcept;
 		StringView InternalGetRootDirectory() const noexcept;
 		StringView InternalGetFilename() const noexcept;
+		StringView InternalGetExtension() const noexcept;
+		StringView InternalGetStem() const noexcept;
 		StringView InternalGetRelativePath() const noexcept;
 		StringView InternalGetParentPath() const noexcept;
 
 		static String Normalize(StringView path);
+		static void Normalize(String& path);
 
 		String m_path;
 	};
@@ -126,16 +157,84 @@ namespace PenFramework::PenEngine
 		return res;
 	}
 
+	template <typename SourceCharType>
+	void Path::ConvertAndNormalize(const BasicString<SourceCharType>& path)
+	{
+		String tmp;
+		tmp.ConvertFrom(path);
+		Normalize(tmp);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertAndNormalize(BasicStringView<SourceCharType> path)
+	{
+		String tmp;
+		tmp.ConvertFrom(path);
+		Normalize(tmp);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertAndNormalize(const SourceCharType* path)
+	{
+		String tmp;
+		tmp.ConvertFrom(path);
+		Normalize(tmp);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertAndNormalize(const SourceCharType* path, Usize len)
+	{
+		String tmp;
+		tmp.ConvertFrom(path, len);
+		Normalize(tmp);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertDirect(const BasicString<SourceCharType>& path)
+	{
+		String tmp;
+		tmp.ConvertFrom(path);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertDirect(BasicStringView<SourceCharType> path)
+	{
+		String tmp;
+		tmp.ConvertFrom(path);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertDirect(const SourceCharType* path)
+	{
+		String tmp;
+		tmp.ConvertFrom(path);
+		m_path = std::move(tmp);
+	}
+
+	template <typename SourceCharType>
+	void Path::ConvertDirect(const SourceCharType* path, Usize len)
+	{
+		String tmp;
+		tmp.ConvertFrom(path, len);
+		m_path = std::move(tmp);
+	}
+
 	template <typename CharType>
 	BasicString<CharType> Path::ToString() const
 	{
-		return m_path.ConvertTo<CharType>();
+		return m_path.ConvertToString<CharType>();
 	}
 
 	template <typename CharType>
 	std::basic_string<CharType> Path::ToStdString() const
 	{
-		return boost::locale::conv::utf_to_utf<CharType>(m_path.Data(), m_path.Data() + m_path.Size());
+		return m_path.ConvertToStdString<CharType>();
 	}
 }
 

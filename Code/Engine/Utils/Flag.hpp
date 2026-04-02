@@ -109,7 +109,7 @@ namespace PenFramework::PenEngine
 
 		constexpr Flag& operator|=(EnumType flag) noexcept
 		{
-			m_value |= static_cast<EnumType>(flag);
+			m_value |= static_cast<EnumUnderlyingType>(flag);
 			return *this;
 		}
 
@@ -187,6 +187,11 @@ namespace PenFramework::PenEngine
 		constexpr bool operator==(EnumType flag) const noexcept
 		{
 			return m_value == static_cast<EnumUnderlyingType>(flag);
+		}
+
+		explicit operator bool() const noexcept
+		{
+			return Any();
 		}
 	private:
 		explicit constexpr Flag(EnumUnderlyingType value) noexcept :

@@ -18,7 +18,7 @@ namespace PenFramework::PenEngine
 	{
 	public:
 		virtual ~IInputStream() noexcept = default;
-		virtual void PrepareBuffer(Usize requiredLen) = 0;
-		virtual void WriteBuffer(B8* data, Usize actualLen) = 0;
+		virtual U8* PrepareBuffer(Usize requiredLen) = 0;
+		virtual void SetActualBufferLen(Usize actualLen) = 0;
 	};
 }

@@ -1,4 +1,4 @@
-// File /Engine/IO/IIODevice.h
+// File /Engine/Coroutine/YieldInstruction.hpp
 // This file is a part of PenFramework Project
 // https://github.com/PenNineCat/PenFramework
 // 
@@ -10,27 +10,12 @@
 
 #pragma once
 
-#include "IInputStream.h"
-#include "IOutputStream.h"
-
 namespace PenFramework::PenEngine
 {
-	enum class IODeviceMode : U8
-	{
-		WriteOnly,
-		ReadOnly,
-
-		WriteAndRead,
-
-		Binary,
-		Text,
-	};
-	class IIODevice
+	class YieldInstruction
 	{
 	public:
-		virtual ~IIODevice() noexcept = default;
-
-		virtual bool Read(IInputStream& stream) = 0;
-		virtual bool Write(IOutputStream& stream) = 0;
+		virtual bool IsCompleted() const noexcept = 0;
+		virtual ~YieldInstruction() = default;
 	};
 }

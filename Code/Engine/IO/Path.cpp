@@ -8,10 +8,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include "Path.h"
-
+#include "Internal/PathAnalyzer.h"
 #include "Internal/PathNormalizer.h"
 #include "Internal/PathUtils.h"
+#include "Path.h"
+#include <filesystem>
 
 PenFramework::PenEngine::Path& PenFramework::PenEngine::Path::operator=(const Path& path)
 {
@@ -180,35 +181,12 @@ PenFramework::PenEngine::Path PenFramework::PenEngine::Path::Filename() const
 
 PenFramework::PenEngine::Path PenFramework::PenEngine::Path::Extension() const
 {
-	// 实现参照 https://cppreference.cn/w/cpp/filesystem/path/extension
-
-	//如果通用格式路径的 filename() 部分包含一个句点（.），并且不是特殊文件系统元素 dot 或 dot - dot 之一，那么“扩展名”是从最右边的句点（包括句点）开始，直到路径名末尾的子字符串。
-	//如果文件名的第一个字符是句点，则该句点将被忽略（像“.profile”这样的文件名不被视为扩展名）。
-	//如果路径名是.或 ..，或者 filename() 不包含 '.' 字符，则返回空路径。
-	//对于将附加元素（如备用数据流或分区数据集名称）附加到扩展名的文件系统，实现可能会定义附加行为。
-
-	StringView filename = InternalGetFilename();
-
-	if (Usize pos = filename.FindLastOf('.'); filename == ".." || filename == '.' || pos == 0 || pos == StringView::NPos)
-		return {};
-	else
-		return BuildRawPath(filename.Substr(pos));
+	return BuildRawPath(InternalGetExtension());
 }
 
 PenFramework::PenEngine::Path PenFramework::PenEngine::Path::Stem() const
 {
-	// 实现参照 https://cppreference.cn/w/cpp/filesystem/path/stem
-
-	//返回从 filename() 的开头开始，直到但不包括最后一个句点(.) 字符的子字符串，但有以下例外：
-	//如果文件名中的第一个字符是句点，则忽略该句点（像 ".profile" 这样的文件名不被视为扩展名）
-	//如果文件名是特殊文件系统组件 点 或 点 - 点 之一，或者它没有句点，则该函数返回整个 filename()
-
-	StringView filename = InternalGetFilename();
-
-	if (Usize pos = filename.FindLastOf('.'); filename == ".." || filename == '.' || pos == 0 || pos == StringView::NPos)
-		return BuildRawPath(filename);
-	else
-		return BuildRawPath(filename.Substr(0, pos));
+	return BuildRawPath(InternalGetStem());
 }
 
 PenFramework::PenEngine::Path PenFramework::PenEngine::Path::ParentPath() const
@@ -219,6 +197,37 @@ PenFramework::PenEngine::Path PenFramework::PenEngine::Path::ParentPath() const
 PenFramework::PenEngine::Path PenFramework::PenEngine::Path::RelativePath() const
 {
 	return BuildRawPath(InternalGetRelativePath());
+}
+
+PenFramework::PenEngine::Path& PenFramework::PenEngine::Path::ReplaceFilename(const Path& filename)
+{
+	return RemoveFilename() /= filename;
+}
+
+PenFramework::PenEngine::Path& PenFramework::PenEngine::Path::ReplaceExtension(const Path& extension)
+{
+	if (Usize currentExtensionSize = InternalGetExtension().Size(); currentExtensionSize > 0)
+		m_path = m_path.Substr(0, m_path.Size() - currentExtensionSize);
+
+	if (extension.Empty())
+		return *this;
+
+	if (extension.Data()[0] != '.')
+		m_path += extension.m_path;
+
+	return *this;
+}
+
+PenFramework::PenEngine::Path& PenFramework::PenEngine::Path::RemoveFilename()
+{
+	if (Usize filenameSize = InternalGetFilename().Size(); filenameSize > 0)
+		m_path = m_path.Substr(0, m_path.Size() - filenameSize);
+	return *this;
+}
+
+PenFramework::PenEngine::Usize PenFramework::PenEngine::Path::Size() const noexcept
+{
+	return m_path.Size();
 }
 
 const PenFramework::PenEngine::Ch* PenFramework::PenEngine::Path::Data() const noexcept
@@ -263,12 +272,12 @@ bool PenFramework::PenEngine::Path::HasFilename() const noexcept
 
 bool PenFramework::PenEngine::Path::HasStem() const noexcept
 {
-	return !Stem().Empty();
+	return !InternalGetStem().Empty();
 }
 
 bool PenFramework::PenEngine::Path::HasExtension() const noexcept
 {
-	return !Extension().Empty();
+	return !InternalGetExtension().Empty();
 }
 
 PenFramework::PenEngine::Path PenFramework::PenEngine::Path::operator/(const Path& path) const
@@ -354,7 +363,40 @@ PenFramework::PenEngine::StringView PenFramework::PenEngine::Path::InternalGetFi
 	if (it.State == Internal::PathAnalyzer::State::AtEnd)
 		return {};
 
-	return Internal::PathAnalyzer(m_path,Internal::PathAnalyzer::State::AtEnd).Backward().Path;
+	return Internal::PathAnalyzer(m_path, Internal::PathAnalyzer::State::AtEnd).Backward().Path;
+}
+
+PenFramework::PenEngine::StringView PenFramework::PenEngine::Path::InternalGetExtension() const noexcept
+{
+	// 实现参照 https://cppreference.cn/w/cpp/filesystem/path/extension
+
+	//如果通用格式路径的 filename() 部分包含一个句点（.），并且不是特殊文件系统元素 dot 或 dot - dot 之一，那么“扩展名”是从最右边的句点（包括句点）开始，直到路径名末尾的子字符串。
+	//如果文件名的第一个字符是句点，则该句点将被忽略（像“.profile”这样的文件名不被视为扩展名）。
+	//如果路径名是.或 ..，或者 filename() 不包含 '.' 字符，则返回空路径。
+	//对于将附加元素（如备用数据流或分区数据集名称）附加到扩展名的文件系统，实现可能会定义附加行为。
+
+	StringView filename = InternalGetFilename();
+
+	if (Usize pos = filename.FindLastOf('.'); filename == ".." || filename == '.' || pos == 0 || pos == StringView::NPos)
+		return {};
+	else
+		return filename.Substr(pos);
+}
+
+PenFramework::PenEngine::StringView PenFramework::PenEngine::Path::InternalGetStem() const noexcept
+{
+	// 实现参照 https://cppreference.cn/w/cpp/filesystem/path/stem
+
+	//返回从 filename() 的开头开始，直到但不包括最后一个句点(.) 字符的子字符串，但有以下例外：
+	//如果文件名中的第一个字符是句点，则忽略该句点（像 ".profile" 这样的文件名不被视为扩展名）
+	//如果文件名是特殊文件系统组件 点 或 点 - 点 之一，或者它没有句点，则该函数返回整个 filename()
+
+	StringView filename = InternalGetFilename();
+
+	if (Usize pos = filename.FindLastOf('.'); filename == ".." || filename == '.' || pos == 0 || pos == StringView::NPos)
+		return filename;
+	else
+		return filename.Substr(0, pos);
 }
 
 PenFramework::PenEngine::StringView PenFramework::PenEngine::Path::InternalGetRelativePath() const noexcept
@@ -367,26 +409,26 @@ PenFramework::PenEngine::StringView PenFramework::PenEngine::Path::InternalGetRe
 	if (it.State == Internal::PathAnalyzer::State::AtEnd)
 		return {};
 
-	return StringView(it.Path.Data(),m_path.EndData() - 1);
+	return StringView(it.Path.Data(), m_path.EndData() - 1);
 }
 
 PenFramework::PenEngine::StringView PenFramework::PenEngine::Path::InternalGetParentPath() const noexcept
 {
-	if(Empty())
+	if (Empty())
 		return {};
 
-	Internal::PathAnalyzer forwardAnalyzer(m_path,Internal::PathAnalyzer::State::AtStart);
+	Internal::PathAnalyzer forwardAnalyzer(m_path, Internal::PathAnalyzer::State::AtStart);
 	Internal::PathAnalyzer::Iterator forwardIt = forwardAnalyzer.Forward();
-	while(forwardIt.State <= Internal::PathAnalyzer::State::AtRootDir)
+	while (forwardIt.State <= Internal::PathAnalyzer::State::AtRootDir)
 		++forwardIt;
 
-	if(forwardIt.State == Internal::PathAnalyzer::State::AtEnd)
+	if (forwardIt.State == Internal::PathAnalyzer::State::AtEnd)
 		return m_path;
 
 	Internal::PathAnalyzer backwardAnalyzer(m_path, Internal::PathAnalyzer::State::AtEnd);
 	Internal::PathAnalyzer::Iterator backwardIt = backwardAnalyzer.Backward();
-	
-	if(backwardIt.Path.Data() == m_path.Data())
+
+	if (backwardIt.Path.Data() == m_path.Data())
 		return {};
 
 	--backwardIt;
@@ -523,4 +565,79 @@ PenFramework::PenEngine::String PenFramework::PenEngine::Path::Normalize(StringV
 	res.ShrinkToFit();
 
 	return res;
+}
+
+// 就地规范化实现，复用并重写传入的 String 缓冲
+void PenFramework::PenEngine::Path::Normalize(String& path)
+{
+	if (path.Empty())
+		return;
+
+	std::vector<String> stack;
+
+	Internal::PathNormalizer normalizer(path, Internal::PathNormalizer::State::AtStart);
+	auto it = normalizer.Search();
+
+	bool isAbsolute = false;
+	String rootName;
+
+	if (it.CurrentState == Internal::PathNormalizer::State::AtRootName)
+	{
+		rootName = it.Block;
+		for (Ch& ch : rootName)
+			if (Internal::IsValidSeparator(ch))
+				ch = PreferredSeparator;
+		isAbsolute = true;
+		++it; 
+		++it;
+	}
+	else if (it.CurrentState == Internal::PathNormalizer::State::AtRootDir)
+	{
+		isAbsolute = true;
+		++it;
+	}
+
+	while (it.CurrentState < Internal::PathNormalizer::State::AtEnd)
+	{
+		if (it.Block == "..")
+		{
+			if (isAbsolute)
+			{
+				if (!stack.empty())
+					stack.pop_back();
+			}
+			else
+			{
+				if (stack.empty() || stack.back() == "..")
+					stack.emplace_back(it.Block);
+				else
+					stack.pop_back();
+			}
+		}
+		else if (it.Block != ".")
+		{
+			stack.emplace_back(it.Block);
+		}
+		++it;
+	}
+
+	path.Clear();
+
+	if (!rootName.Empty())
+		path += rootName;
+
+	for (auto block = stack.begin(), end = stack.end(); block != end; ++block)
+	{
+		if (isAbsolute || !path.Empty())
+			path += PreferredSeparator;
+		path += *block;
+	}
+
+	if (path.Empty())
+	{
+		if (isAbsolute)
+			path += '/';
+		else
+			path += '.';
+	}
 }

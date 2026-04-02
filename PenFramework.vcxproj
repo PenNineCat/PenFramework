@@ -137,10 +137,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Code\Engine\CoreApplication\CoreApplication.cpp" />
-    <ClCompile Include="Code\Engine\IO\Hardware\FileDevice.cpp" />
+    <ClCompile Include="Code\Engine\IO\FileDevice.cpp" />
     <ClCompile Include="Code\Engine\IO\Internal\PathAnalyzer.cpp" />
     <ClCompile Include="Code\Engine\IO\Internal\PathNormalizer.cpp" />
     <ClCompile Include="Code\Engine\IO\Internal\PathUtils.cpp" />
+    <ClCompile Include="Code\Engine\IO\Internal\UnixLikeFilDevicePlatform.cpp" />
+    <ClCompile Include="Code\Engine\IO\Internal\WindowsFileDevice.cpp" />
     <ClCompile Include="Code\Engine\IO\Path.cpp" />
     <ClCompile Include="Code\Engine\IO\URI.cpp" />
     <ClCompile Include="Code\Engine\Objects\PObject.cpp" />
@@ -153,18 +155,17 @@
     <ClInclude Include="Code\Engine\Common\Iterator.hpp" />
     <ClInclude Include="Code\Engine\Common\Type.hpp" />
     <ClInclude Include="Code\Engine\CoreApplication\CoreApplication.h" />
-    <ClInclude Include="Code\Engine\Coroutine\AsyncTask.hpp" />
-    <ClInclude Include="Code\Engine\Coroutine\Awaiter.hpp" />
+    <ClInclude Include="Code\Engine\Coroutine\CoroutineTask.hpp" />
+    <ClInclude Include="Code\Engine\Coroutine\YieldInstruction.hpp" />
     <ClInclude Include="Code\Engine\DebugTools\Verify.hpp" />
     <ClInclude Include="Code\Engine\Environment\DXEnvironment.h" />
-    <ClInclude Include="Code\Engine\Environment\Win32Environment.h" />
-    <ClInclude Include="Code\Engine\IO\Hardware\FileDevice.h" />
-    <ClInclude Include="Code\Engine\IO\IAsyncIODevice.h" />
+    <ClInclude Include="Code\Engine\IO\FileDevice.h" />
     <ClInclude Include="Code\Engine\IO\IInputStream.h" />
-    <ClInclude Include="Code\Engine\IO\IIODevice.h" />
     <ClInclude Include="Code\Engine\IO\Internal\PathAnalyzer.h" />
     <ClInclude Include="Code\Engine\IO\Internal\PathNormalizer.h" />
     <ClInclude Include="Code\Engine\IO\Internal\PathUtils.h" />
+    <ClInclude Include="Code\Engine\IO\Internal\UnixLikeFileDevicePlatform.h" />
+    <ClInclude Include="Code\Engine\IO\Internal\WindowsFileDevice.h" />
     <ClInclude Include="Code\Engine\IO\IOutputStream.h" />
     <ClInclude Include="Code\Engine\IO\Path.h" />
     <ClInclude Include="Code\Engine\IO\URI.h" />
@@ -177,6 +178,9 @@
     <ClInclude Include="Code\Engine\Math\Mat4x4.hpp" />
     <ClInclude Include="Code\Engine\Objects\PObject.h" />
     <ClInclude Include="Code\Engine\Objects\WorldObject.h" />
+    <ClInclude Include="Code\Engine\Platfrom\ComInitalizer.hpp" />
+    <ClInclude Include="Code\Engine\Platfrom\MinDefinedMacro.hpp" />
+    <ClInclude Include="Code\Engine\Platfrom\Windows.h" />
     <ClInclude Include="Code\Engine\String\Format.hpp" />
     <ClInclude Include="Code\Engine\String\String.hpp" />
     <ClInclude Include="Code\Engine\String\StringMap.hpp" />
@@ -191,8 +195,10 @@
     <ClInclude Include="Code\Engine\Utils\Logger.hpp" />
     <ClInclude Include="Code\Engine\Utils\Preprocessor.hpp" />
     <ClInclude Include="Code\Engine\Utils\Ranges.hpp" />
+    <ClInclude Include="Code\Engine\Utils\ResourceScopeGuard.hpp" />
     <ClInclude Include="Code\Engine\Utils\Singleton.hpp" />
     <ClInclude Include="Code\UnitTest\BasicOutputInterface\ConsoleInterface.h" />
+    <ClInclude Include="Code\UnitTest\Tests\Test_FileDevice.hpp" />
     <ClInclude Include="Code\UnitTest\Tests\Test_Format.hpp" />
     <ClInclude Include="Code\UnitTest\Tests\Test_MathFunction.hpp" />
     <ClInclude Include="Code\UnitTest\Tests\Test_UnixLikePath.hpp" />

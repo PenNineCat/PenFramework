@@ -22,7 +22,7 @@ namespace PenFramework::PenEngine
 		String str;
 
 		#ifdef _MSC_VER
-		// MSVC STL可以通过这个api计算出按照这个参数列表需要分配的估计大小，但是libcxx我并没有找到类似的api
+		// MSVC STL可以通过这个api计算出按照这个参数列表需要分配的估计大小，但是libcxx并没有找到类似的api
 		str.Reserve(fmt.size() + args._Estimate_required_capacity()); 
 		#endif // _MSC_VER
 

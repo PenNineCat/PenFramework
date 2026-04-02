@@ -21,9 +21,6 @@
 
 namespace PenFramework::PenEngine
 {
-	template <typename T>
-	concept CurrentStringSupportCharType = IsOneOf<T, Ch, Ch32>;
-
 	template <typename CharType>
 	class StringConstIterator
 	{
@@ -139,7 +136,6 @@ namespace PenFramework::PenEngine
 	class BasicStringView
 	{
 	public:
-		static_assert(CurrentStringSupportCharType<CharType>, "unsupported char type in current version");
 		constexpr static Usize NPos = static_cast<Usize>(-1);
 
 		using value_type = CharType;

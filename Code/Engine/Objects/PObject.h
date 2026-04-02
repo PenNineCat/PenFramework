@@ -26,8 +26,8 @@
 
 namespace PenFramework::PenEngine
 {
-	using ResourceID = u64;
-	using ObjectID = u64;
+	using ResourceID = U64;
+	using ObjectID = U64;
 
 	class PObject
 	{
@@ -37,6 +37,7 @@ namespace PenFramework::PenEngine
 		//元数据
 		virtual StringView GetMetaType() const noexcept = 0;
 		virtual Usize GetMetaHash() const noexcept = 0;
+		virtual bool CanConvertToUpperType(Usize hash) const noexcept { return false; }
 
 		//属性
 		enum class TryGetPropertyError : U8
@@ -47,8 +48,8 @@ namespace PenFramework::PenEngine
 		};
 
 		template <typename T>
-		std::expected<T,TryGetPropertyError> TryGetProperty(StringView propertyName);
-		void SetProperty(StringView propertyName,const std::any& property);
+		std::expected<T, TryGetPropertyError> TryGetProperty(StringView propertyName);
+		void SetProperty(StringView propertyName, const std::any& property);
 	private:
 		ObjectID m_objectID = 0;
 
@@ -59,15 +60,15 @@ namespace PenFramework::PenEngine
 	std::expected<T, PObject::TryGetPropertyError> PObject::TryGetProperty(StringView propertyName)
 	{
 		auto it = m_properties.find(propertyName);
-		if(it == m_properties.end())
+		if (it == m_properties.end())
 			return std::unexpected(TryGetPropertyError::KeyNotFound);
 
-		if(!it->second.has_value())
+		if (!it->second.has_value())
 			return std::unexpected(TryGetPropertyError::PropertyIsEmpty);
 
-		T* ptr = std::any_cast<T*>(&it->second);
+		T* ptr = std::any_cast<T*>(&(it->second));
 
-		if(ptr == nullptr)
+		if (ptr == nullptr)
 			return std::unexpected(TryGetPropertyError::TypeNotMatched);
 
 		return std::expected(*ptr);

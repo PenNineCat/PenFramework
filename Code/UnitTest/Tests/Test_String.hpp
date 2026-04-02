@@ -174,7 +174,7 @@ namespace PenFramework::UnitTest
 		}
 
 		// 转码操作
-		UNIT_TEST_CHECKPOINT("测试 ConvertAndPushFront, ConvertAndPushBack")
+		UNIT_TEST_CHECKPOINT("测试 ConvertAndPushFront, ConvertAndPushBack以及ConvertTo")
 		{
 			String s1("Hello");
 			String s2 = s1;
@@ -207,6 +207,11 @@ namespace PenFramework::UnitTest
 			UNIT_TEST_CONDITION("wchhello + s4 == \"Hello,world\"", s4 == "Hello,world")
 				UNIT_TEST_CONDITION("ch16hello + s5 == \"Hello,world\"", s5 == "Hello,world")
 				UNIT_TEST_CONDITION("ch32hello + s6 == \"Hello,world\"", s6 == "Hello,world")
+
+			WString s8 = s1.ConvertToString<Wch>();
+			std::wstring s9 = s1.ConvertToStdString<Wch>();
+			UNIT_TEST_CONDITION("ConvertToString<Wch>", s8 == L"Hello,world")
+			UNIT_TEST_CONDITION("ConvertToStdString<Wch>", s9 == L"Hello,world")
 		}
 
 		// --- 访问与子串 ---

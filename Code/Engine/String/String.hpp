@@ -18,6 +18,7 @@
 #include "../Utils/Iterator.hpp"
 #include "StringView.hpp"
 #include <boost/locale/encoding_utf.hpp>
+#include <boost/nowide/stackstring.hpp>
 #include <charconv>
 
 namespace PenFramework::PenEngine
@@ -32,7 +33,7 @@ namespace PenFramework::PenEngine
 	class BasicString
 	{
 	public:
-		static constexpr U8 LocalStorageCapacity = (24ull / sizeof(CharType)) - 1;
+		static constexpr U8 LocalStorageCapacity = (16ull / sizeof(CharType)) - 1;
 		static constexpr U8 AllocateMask = sizeof(CharType) <= 1 ? 15
 			: sizeof(CharType) <= 2 ? 7
 			: sizeof(CharType) <= 4 ? 3
@@ -191,6 +192,17 @@ namespace PenFramework::PenEngine
 		Iterator Remove(CharType ch, Usize off = 0);
 
 		template <typename SourceCharType>
+		void ConvertFrom(const BasicString<SourceCharType>& str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method) const;
+		template <typename SourceCharType>
+		void ConvertFrom(const SourceCharType* str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
+		template <typename SourceCharType>
+		void ConvertFrom(const SourceCharType* str, Usize len, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
+		template <typename SourceCharType>
+		void ConvertFrom(const std::basic_string<SourceCharType>& str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
+		template <typename SourceCharType>
+		void ConvertFrom(std::basic_string_view<SourceCharType> str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
+
+		template <typename SourceCharType>
 		void ConvertAndAppend(const BasicString<SourceCharType>& str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
 		template <typename SourceCharType>
 		void ConvertAndAppend(const SourceCharType* str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
@@ -213,7 +225,7 @@ namespace PenFramework::PenEngine
 		void PushBack(std::basic_string_view<CharType> str);
 
 		template <typename SourceCharType>
-		void ConvertAndPushBack(const SourceCharType& other, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
+		void ConvertAndPushBack(const BasicString<SourceCharType>& str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
 		template <typename SourceCharType>
 		void ConvertAndPushBack(const SourceCharType* str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
 		template <typename SourceCharType>
@@ -242,10 +254,14 @@ namespace PenFramework::PenEngine
 		void ConvertAndPushFront(std::basic_string_view<SourceCharType> str, boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method);
 
 		template <typename TargetCharType>
-		BasicString<TargetCharType> ConvertTo(boost::locale::conv::method_type how = boost::locale::conv::method_type::how);
+		BasicString<TargetCharType> ConvertToString(boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method) const;
+		template <typename TargetCharType>
+		std::basic_string<TargetCharType> ConvertToStdString(boost::locale::conv::method_type how = boost::locale::conv::method_type::default_method) const;
 
 		template <typename T> requires (std::is_arithmetic_v<T> && !std::is_same_v<T, CharType>)
 			void Append(T v);
+
+		std::basic_string<CharType> ToStdString() const;
 
 		bool Contain(CharType ch, Usize off = 0) const noexcept;
 		bool Contain(const CharType* str, Usize off = 0) const noexcept;
@@ -306,7 +322,7 @@ namespace PenFramework::PenEngine
 
 		Usize FindLastOf(CharType ch, Usize off = NPos) const noexcept;
 		Usize FindLastOf(const BasicString& str, Usize off = NPos) const noexcept;
-		Usize FindLastOf(BasicStringView<CharType> str,Usize off = NPos) const noexcept;
+		Usize FindLastOf(BasicStringView<CharType> str, Usize off = NPos) const noexcept;
 		Usize FindLastOf(const CharType* str, Usize off = NPos) const noexcept;
 		Usize FindLastOf(const CharType* str, Usize off, Usize len) const noexcept;
 		Usize FindLastOf(const std::basic_string<CharType>& str, Usize off = NPos) const noexcept;
@@ -361,6 +377,7 @@ namespace PenFramework::PenEngine
 	};
 
 	using String = BasicString<Ch>;
+	using WString = BasicString<Wch>;
 	using U32String = BasicString<Ch32>;
 
 	template <typename CharType>
@@ -440,8 +457,8 @@ namespace PenFramework::PenEngine
 	{
 		InitSSOBuffer();
 		std::swap(m_buffer, other.m_buffer);
-		std::swap(m_size,other.m_size);
-		std::swap(m_capacity,other.m_capacity);
+		std::swap(m_size, other.m_size);
+		std::swap(m_capacity, other.m_capacity);
 	}
 
 	template <typename CharType>
@@ -452,7 +469,7 @@ namespace PenFramework::PenEngine
 	template <typename CharType>
 	BasicString<CharType>& BasicString<CharType>::operator=(const BasicString& str)
 	{
-		if(&str != this)
+		if (&str != this)
 			CleanAndReBuild(str.Data(), str.Size());
 
 		return *this;
@@ -468,13 +485,13 @@ namespace PenFramework::PenEngine
 	template <typename CharType>
 	BasicString<CharType>& BasicString<CharType>::operator=(BasicString&& other) noexcept
 	{
-		if(&other == this)
+		if (&other == this)
 			return *this;
 
 		DeallocateBuffer();
 		std::swap(m_buffer, other.m_buffer);
-		std::swap(m_size,other.m_size);
-		std::swap(m_capacity,other.m_capacity);
+		std::swap(m_size, other.m_size);
+		std::swap(m_capacity, other.m_capacity);
 		return *this;
 	}
 
@@ -678,7 +695,7 @@ namespace PenFramework::PenEngine
 			CharType* buffer = Buffer();
 
 			CharTraits::assign(buffer + currentSize, size, ch);
-			buffer[currentSize + size] =  CharType();
+			buffer[currentSize + size] = CharType();
 		}
 
 		m_size = size;
@@ -725,7 +742,7 @@ namespace PenFramework::PenEngine
 	{
 		Usize size = Size();
 
-		off = std::min(off,size);
+		off = std::min(off, size);
 		len = std::min(len, size - off);
 
 		return BasicString(Data() + off, len);
@@ -784,7 +801,7 @@ namespace PenFramework::PenEngine
 	template <typename CharType>
 	void BasicString<CharType>::Append(BasicStringView<CharType> str)
 	{
-		Append(str.Data(),str.Size());
+		Append(str.Data(), str.Size());
 	}
 
 	template <typename CharType>
@@ -802,8 +819,7 @@ namespace PenFramework::PenEngine
 		ReserveExtra(len);
 		Usize size = Size();
 		CharType* buffer = Buffer();
-		memcpy(buffer + size, str, len);
-
+		CharTraits::copy(buffer + size, str, len);
 		ResetSizeAndEos(size + len);
 	}
 
@@ -900,9 +916,57 @@ namespace PenFramework::PenEngine
 		return Begin() + begin;
 	}
 
+	template <typename CharType>
+	template <typename SourceCharType>
+	void BasicString<CharType>::ConvertFrom(const BasicString<SourceCharType>& str,
+											boost::locale::conv::method_type how) const
+	{
+		Clear();
+		ConvertAndPushBack(str, how);
+	}
+
+	template <typename CharType>
+	template <typename SourceCharType>
+	void BasicString<CharType>::ConvertFrom(const SourceCharType* str,
+											boost::locale::conv::method_type how)
+	{
+		Clear();
+		ConvertAndPushBack(str, how);
+	}
+
+	template <typename CharType>
+	template <typename SourceCharType>
+	void BasicString<CharType>::ConvertFrom(const SourceCharType* str,
+											Usize len,
+											boost::locale::conv::method_type how)
+	{
+		Clear();
+		ConvertAndPushBack(str, len, how);
+	}
+
+	template <typename CharType>
+	template <typename SourceCharType>
+	void BasicString<CharType>::ConvertFrom(const std::basic_string<SourceCharType>& str,
+											boost::locale::conv::method_type how)
+	{
+		Clear();
+		ConvertAndPushBack(str, how);
+	}
+
+	template <typename CharType>
+	template <typename SourceCharType>
+	void BasicString<CharType>::ConvertFrom(std::basic_string_view<SourceCharType> str,
+											boost::locale::conv::method_type how)
+	{
+		Clear();
+		ConvertAndPushBack(str, how);
+	}
+
 	template<typename CharType>
 	template<typename SourceCharType>
-	BasicString<CharType>::BasicString(const SourceCharType* str, Usize length, boost::locale::conv::method_type how)
+	BasicString<CharType>::BasicString(const SourceCharType* str,
+									   Usize length,
+									   boost::locale::conv::method_type how)
 	{
 		InitSSOBuffer();
 		ConvertAndAppend(str, length, how);
@@ -910,22 +974,32 @@ namespace PenFramework::PenEngine
 
 	template <typename CharType>
 	template <typename SourceCharType>
-	void BasicString<CharType>::ConvertAndAppend(const BasicString<SourceCharType>& str, boost::locale::conv::method_type how)
+	void BasicString<CharType>::ConvertAndAppend(const BasicString<SourceCharType>& str,
+												 boost::locale::conv::method_type how)
 	{
 		ConvertAndAppend(str.Data(), str.Size(), how);
 	}
 
 	template <typename CharType>
 	template <typename SourceCharType>
-	void BasicString<CharType>::ConvertAndAppend(const SourceCharType* str, boost::locale::conv::method_type how)
+	void BasicString<CharType>::ConvertAndAppend(const SourceCharType* str,
+												 boost::locale::conv::method_type how)
 	{
 		ConvertAndAppend(str, std::char_traits<SourceCharType>::length(str), how);
 	}
 
 	template <typename CharType>
 	template <typename SourceCharType>
-	void BasicString<CharType>::ConvertAndAppend(const SourceCharType* str, Usize len, boost::locale::conv::method_type how)
+	void BasicString<CharType>::ConvertAndAppend(const SourceCharType* str,
+												 Usize len,
+												 boost::locale::conv::method_type how)
 	{
+		if constexpr (std::same_as<CharType, SourceCharType>)
+		{
+			Append(str, len);
+			return;
+		}
+
 		if (str == nullptr || len == 0)
 			return;
 
@@ -936,7 +1010,7 @@ namespace PenFramework::PenEngine
 		result.Reserve(len);
 		auto inserter = BackInserter(result);
 		while (begin != end) {
-			const boost::locale::utf::code_point c = boost::locale::utf::utf_traits<SourceCharType>::decode(begin, end);
+			boost::locale::utf::code_point c = boost::locale::utf::utf_traits<SourceCharType>::decode(begin, end);
 			if (c == boost::locale::utf::illegal || c == boost::locale::utf::incomplete) {
 				if (how == boost::locale::conv::method_type::stop)
 					throw UtfConversionException("BasicString");
@@ -953,14 +1027,16 @@ namespace PenFramework::PenEngine
 
 	template <typename CharType>
 	template <typename SourceCharType>
-	void BasicString<CharType>::ConvertAndAppend(const std::basic_string<SourceCharType>& str, boost::locale::conv::method_type how)
+	void BasicString<CharType>::ConvertAndAppend(const std::basic_string<SourceCharType>& str,
+												 boost::locale::conv::method_type how)
 	{
 		ConvertAndAppend(str.data(), str.size(), how);
 	}
 
 	template <typename CharType>
 	template <typename SourceCharType>
-	void BasicString<CharType>::ConvertAndAppend(std::basic_string_view<SourceCharType> str, boost::locale::conv::method_type how)
+	void BasicString<CharType>::ConvertAndAppend(std::basic_string_view<SourceCharType> str,
+												 boost::locale::conv::method_type how)
 	{
 		ConvertAndAppend(str.data(), str.size());
 	}
@@ -1030,9 +1106,9 @@ namespace PenFramework::PenEngine
 
 	template <typename CharType>
 	template <typename SourceCharType>
-	void BasicString<CharType>::ConvertAndPushBack(const SourceCharType& other, boost::locale::conv::method_type how)
+	void BasicString<CharType>::ConvertAndPushBack(const BasicString<SourceCharType>& str, boost::locale::conv::method_type how)
 	{
-		ConvertAndAppend(other, how);
+		ConvertAndAppend(str, how);
 	}
 
 	template <typename CharType>
@@ -1201,11 +1277,25 @@ namespace PenFramework::PenEngine
 
 	template <typename CharType>
 	template <typename TargetCharType>
-	BasicString<TargetCharType> BasicString<CharType>::ConvertTo(boost::locale::conv::method_type how)
+	BasicString<TargetCharType> BasicString<CharType>::ConvertToString(boost::locale::conv::method_type how) const
 	{
+		if constexpr (std::is_same_v<CharType, TargetCharType>)
+			return BasicString<TargetCharType>(Data(), Size());
+
 		BasicString<TargetCharType> res;
-		res.ConvertAndAppend(*this, how);
-		return *this;
+		res.ConvertAndAppend(Data(), Size(), how);
+		return res;
+	}
+
+	template <typename CharType>
+	template <typename TargetCharType>
+	std::basic_string<TargetCharType> BasicString<CharType>::ConvertToStdString(
+		boost::locale::conv::method_type how) const
+	{
+		if constexpr (std::is_same_v<CharType, TargetCharType>)
+			return std::basic_string<TargetCharType>(Data(), Size());
+
+		return boost::locale::conv::utf_to_utf<TargetCharType>(Data(), Data() + Size(), how);
 	}
 
 	template <typename CharType>
@@ -1218,6 +1308,12 @@ namespace PenFramework::PenEngine
 
 		DEBUG_VERIFY_REPORT(ec == std::errc(), "buffer length must be large enough to accomodate the value")
 			Append(buffer, static_cast<Usize>(ptr - buffer));
+	}
+
+	template <typename CharType>
+	std::basic_string<CharType> BasicString<CharType>::ToStdString() const
+	{
+		return std::basic_string<CharType>(Data(), Size());
 	}
 
 	template <typename CharType>
@@ -1525,7 +1621,7 @@ namespace PenFramework::PenEngine
 	template <typename CharType>
 	Usize BasicString<CharType>::FindLastOf(BasicStringView<CharType> str, Usize off) const noexcept
 	{
-		return FindLastOf(str.Data(),off,str.Size());
+		return FindLastOf(str.Data(), off, str.Size());
 	}
 
 	template <typename CharType>
